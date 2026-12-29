@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Admin | knotn_eedle</title><link rel="stylesheet" href="/style.css"></head><body>
+<header><a class="logo" href="/">knotn_eedle admin 🎀</a></header>
+<main>
+<form class="form" id="login"><input id="pass" type="password" placeholder="Admin password" required><button>Open admin</button></form>
+<section id="panel" class="hide">
+<form class="form" id="add"><input id="photo" type="file" accept="image/*" required><input id="title" placeholder="Product title" maxlength="60" required><input id="price" type="number" min="1" placeholder="Price in ₹" required><button id="save">Add product</button></form>
+<h2>Your products</h2><div class="grid" id="grid"></div></section>
+<p id="msg" role="status" style="text-align:center;margin-top:14px"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);let key='';
+async function api(url,opt={}){
+  const r=await fetch(url,{...opt,headers:{'x-admin-key':key,'Content-Type':'application/json'}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'Something went wrong');
+  return d;
+}
+async function load(){
+  const list=await api('/api/products?check=1');
+  $('grid').replaceChildren(...list.map(p=>{
+    const d=document.createElement('article');d.className='card';
+    const img=new Image();img.src=p.image;img.alt='';
+    const n=document.createElement('div');n.textContent=`${p.title}, ₹${p.price}`;
+    const b=document.createElement('button');b.textContent='Delete';
+    b.onclick=async()=>{
+      if(b.textContent==='Delete'){b.textContent='Tap again to delete';return}
+      try{await api('/api/products?id='+p.id,{method:'DELETE'});await load();$('msg').textContent='Deleted'}catch(e){$('msg').textContent=e.message}
+    };
+    d.append(img,n,b);return d;
+  }));
+}
+$('login').onsubmit=async e=>{e.preventDefault();key=encodeURIComponent($('pass').value);
+  try{await load();$('login').classList.add('hide');$('panel').classList.remove('hide');$('msg').textContent=''}catch(x){$('msg').textContent=x.message}};
+async function shrink(file){
+  const bmp=await createImageBitmap(file),s=Math.min(1,1000/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');
+  c.width=bmp.width*s;c.height=bmp.height*s;
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.82);
+}
+$('add').onsubmit=async e=>{e.preventDefault();$('save').disabled=true;$('msg').textContent='Adding…';
+  try{await api('/api/products',{method:'POST',body:JSON.stringify({title:$('title').value,price:$('price').value,image:await shrink($('photo').files[0])})});
+    $('add').reset();await load();$('msg').textContent='Product added'}
+  catch(x){$('msg').textContent=x.message}
+  $('save').disabled=false};
+</script></body></html>

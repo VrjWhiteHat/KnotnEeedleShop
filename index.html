@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>knotn_eedle | Handmade crochet</title><link rel="stylesheet" href="/style.css"></head><body>
+<header><a class="logo" href="/">knotn_eedle 🎀</a><div>Handmade, crocheted, with love</div></header>
+<main>
+<section class="hero"><h1>Crochet Mystery Box</h1><p>Small box, big surprises. Cute handmade goodies for gifting (or for yourself!)<br><strong>Only ₹199</strong></p><button id="box">Order mystery box</button></section>
+<h2>Shop our cuties 🌷</h2><p id="msg" style="text-align:center">Loading…</p><div class="grid" id="grid"></div>
+</main>
+<footer>Questions? <a href="https://ig.me/m/knotn_eedle">DM @knotn_eedle</a></footer>
+<dialog id="sheet"><h2 style="margin:0">Almost yours 💌</h2><p id="status"></p><textarea id="text" readonly></textarea>
+<a class="btn" id="go" href="https://ig.me/m/knotn_eedle" target="_blank" rel="noopener">Open Instagram chat</a>
+<p><small>In the chat, long-press the message box, tap Paste, then Send.</small></p>
+<form method="dialog"><button style="background:none;color:var(--red)">Close</button></form></dialog>
+<script>
+const $=id=>document.getElementById(id);
+async function copy(){
+  const t=$('text');
+  try{await navigator.clipboard.writeText(t.value)}
+  catch{t.select();if(!document.execCommand('copy'))return false}
+  return true;
+}
+async function checkout(p){
+  $('text').value=`Hi knotn_eedle! 🎀 I want to order:\n${p.title}\nPrice: ₹${p.price}`+(p.id?`\n${location.origin}/p/${p.id}`:'');
+  $('sheet').showModal();
+  $('status').textContent=await copy()?'Your order message is copied.':'Press and hold the message below to copy it.';
+}
+$('go').onclick=()=>{copy()};
+$('box').onclick=()=>checkout({title:'Crochet Mystery Box',price:199});
+function card(p){
+  const d=document.createElement('article');d.className='card';d.id='p'+p.id;
+  const img=new Image();img.src=p.image;img.alt=p.title;img.loading='lazy';
+  const n=document.createElement('div');n.textContent=p.title;
+  const pr=document.createElement('b');pr.textContent='₹'+p.price;
+  const b=document.createElement('button');b.textContent='Checkout';b.onclick=()=>checkout(p);
+  d.append(img,n,pr,b);return d;
+}
+fetch('/api/products').then(r=>{if(!r.ok)throw 0;return r.json()}).then(list=>{
+  $('msg').textContent=list.length?'':'New cuties are coming soon 🧶';
+  $('grid').append(...list.map(card));
+  document.getElementById('p'+new URLSearchParams(location.search).get('p'))?.scrollIntoView({block:'center'});
+}).catch(()=>$('msg').textContent='Products could not load. Please refresh.');
+</script></body></html>
